@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import dayjs from "dayjs"
 import { router, useLocalSearchParams } from "expo-router"
-import { ArrowLeft, CalendarClock, CalendarDays, CheckCircle2, Clock, MapPin, Receipt, Repeat, Star, XCircle } from "lucide-react-native"
+import { ArrowLeft, CalendarClock, CalendarDays, CalendarPlus, CheckCircle2, Clock, MapPin, Receipt, Repeat, Star, XCircle } from "lucide-react-native"
 import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
 import { DateTimePickerField, DateTimePickerSheet } from "../../components/DateTimePicker"
 import { StyledPressable as Pressable } from "../../components/StyledPressable"
@@ -17,6 +17,7 @@ import { canClient } from "../../utils/clientPermissions"
 import customFetch from "../../utils/customFetch"
 import { calendarDateKey, isCalendarDayBefore } from "../../utils/dateTimePicker"
 import { formatDate, money } from "../../utils/format"
+import { addBookingToCalendar, bookingEventTimes, calendarAvailable } from "../../utils/addBookingToCalendar"
 import type { BookingResponse, JobChangeRequestsResponse, PortalBooking, SubmitBookingReviewInput } from "../../utils/types"
 
 function RescheduleModal({ bookingId, onClose }: { bookingId: string; onClose: () => void }) {
@@ -245,6 +246,7 @@ export default function BookingDetailScreen() {
   const { user } = useAuth()
   const [rescheduling, setRescheduling] = useState(false)
   const [cancelling, setCancelling] = useState(false)
+  const [addingToCalendar, setAddingToCalendar] = useState(false)
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["portal-booking", id],
@@ -297,6 +299,25 @@ export default function BookingDetailScreen() {
   const canReschedule = eligible && canClient(user?.clientRole, "booking:update")
   const canCancel = eligible && canClient(user?.clientRole, "booking:cancel")
   const canBookAgain = booking.status === "completed" && canClient(user?.clientRole, "booking:create")
+  const eventTimes = bookingEventTimes(booking)
+  const canAddToCalendar = calendarAvailable && (booking.status === "draft" || booking.status === "published")
+    && !!eventTimes && eventTimes.end > new Date()
+
+  const handleAddToCalendar = async () => {
+    if (addingToCalendar) return
+    setAddingToCalendar(true)
+    try {
+      const result = await addBookingToCalendar(booking)
+      if (result === "saved") Toast.show({ type: "success", text1: "Added to your calendar" })
+      else if (result === "permission-denied") {
+        Toast.show({ type: "error", text1: "Calendar access is off", text2: "Allow calendar access in Settings to add this booking." })
+      }
+    } catch {
+      Toast.show({ type: "error", text1: "Couldn't open your calendar", text2: "Please update the app and try again." })
+    } finally {
+      setAddingToCalendar(false)
+    }
+  }
 
   const confirmCancelRequest = () => {
     if (!pendingRequest) return
@@ -331,6 +352,19 @@ export default function BookingDetailScreen() {
               <Text style={styles.heroMetaText}>{booking.startTime}–{booking.endTime}</Text>
             </View>
           </View>
+          {canAddToCalendar && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add this booking to your calendar"
+              accessibilityState={{ busy: addingToCalendar }}
+              disabled={addingToCalendar}
+              onPress={() => { void handleAddToCalendar() }}
+              style={({ pressed }) => [styles.calendarBtn, pressableFeedback(pressed)]}
+            >
+              <CalendarPlus size={16} color={colors.primaryDark} strokeWidth={1.9} />
+              <Text style={styles.calendarBtnText}>Add to calendar</Text>
+            </Pressable>
+          )}
         </View>
 
         {!pendingRequest && (canReschedule || canCancel) && (
@@ -480,6 +514,19 @@ const styles = StyleSheet.create({
   heroMetaRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, marginTop: 2 },
   heroMetaItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   heroMetaText: { color: "rgba(255,255,255,0.85)", fontSize: 12, fontWeight: "600" },
+  calendarBtn: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 44,
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 9,
+    borderRadius: radius.md,
+    backgroundColor: colors.white,
+  },
+  calendarBtnText: { fontSize: 13, fontWeight: "700", color: colors.primaryDark },
 
   actionRow: { flexDirection: "row", gap: 10, flexWrap: "wrap" },
   outlineBtn: {

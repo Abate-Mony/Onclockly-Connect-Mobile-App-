@@ -141,10 +141,11 @@ Use these to draft the Data safety form. Mark each data type
 - **No analytics, advertising or crash-reporting SDKs** are included.
 - **Security:** data is sent over HTTPS. Sign-in credentials and session tokens
   are stored in the device's secure storage.
-- **Account deletion:** users email bateemma14@gmail.com from their account
-  email address asking for their account and data to be deleted. Deletion web
-  page: [[DELETE ACCOUNT URL, for example https://onclockly.com/delete-account]]. Google requires a deletion method
-  even though accounts are created by the service provider.
+- **Account deletion:** client users can request deletion at
+  https://onclockly.com/account-deletion by emailing privacy@onclockly.com from
+  their account email address. Requests are reviewed with the service provider
+  to confirm the scope before deletion; shared client-account data is not
+  deleted automatically.
 
 ## App content facts
 

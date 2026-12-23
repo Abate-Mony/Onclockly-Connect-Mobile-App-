@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
-import { Building2, CircleHelp, LogOut, Mail, ShieldCheck } from "lucide-react-native"
+import * as Linking from "expo-linking"
+import { Building2, CircleHelp, LogOut, Mail, ShieldCheck, Trash2 } from "lucide-react-native"
 import { Alert, ScrollView, StyleSheet, Text, View } from "react-native"
 import { StyledPressable as Pressable } from "../../components/StyledPressable"
 import { SafeAreaView } from "react-native-safe-area-context"
@@ -28,6 +29,28 @@ export default function ProfileScreen() {
       { text: "Cancel", style: "cancel" },
       { text: "Sign Out", style: "destructive", onPress: logout },
     ])
+  }
+
+  const requestAccountDeletion = async () => {
+    const subject = "OnClockly Client account deletion request"
+    const body = [
+      "Please review my request to delete my OnClockly Client account and personal data.",
+      "",
+      `Name: ${user?.fullname ?? ""}`,
+      `Account email: ${user?.email ?? ""}`,
+      `Client organisation: ${data?.client?.name ?? ""}`,
+      "",
+      "Please confirm what can be deleted from my individual login and any shared client-account records.",
+    ].join("\n")
+
+    try {
+      await Linking.openURL(`mailto:privacy@onclockly.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`)
+    } catch {
+      Alert.alert(
+        "Couldn't open email",
+        "Please email privacy@onclockly.com from the email address associated with your account to request deletion.",
+      )
+    }
   }
 
   return (
@@ -112,6 +135,26 @@ export default function ProfileScreen() {
           </View>
         </View>
 
+        <View style={[styles.deletionCard, shadow.sm]}>
+          <View style={styles.deletionIcon}>
+            <Trash2 size={17} color={colors.danger} />
+          </View>
+          <View style={styles.deletionCopy}>
+            <Text style={styles.deletionTitle}>Request account deletion</Text>
+            <Text style={styles.deletionText}>
+              The privacy team will review your request with your service provider. Shared client-account records aren’t deleted automatically.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Email an account deletion request"
+              onPress={() => { void requestAccountDeletion() }}
+              style={({ pressed }) => [styles.deletionButton, pressableFeedback(pressed)]}
+            >
+              <Text style={styles.deletionButtonText}>Email a deletion request</Text>
+            </Pressable>
+          </View>
+        </View>
+
         <Pressable
           accessibilityRole="button"
           onPress={handleSignOut}
@@ -189,6 +232,30 @@ const styles = StyleSheet.create({
   helpCopy: { flex: 1, minWidth: 0 },
   helpTitle: { color: colors.ink, fontSize: 13, fontWeight: "800" },
   helpText: { marginTop: 5, color: colors.inkSoft, fontSize: 11, lineHeight: 17 },
+
+  deletionCard: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.md,
+    padding: spacing.lg,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.dangerSoft,
+  },
+  deletionIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.sm,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.dangerSoft,
+  },
+  deletionCopy: { flex: 1, minWidth: 0 },
+  deletionTitle: { color: colors.ink, fontSize: 13, fontWeight: "800" },
+  deletionText: { marginTop: 5, color: colors.muted, fontSize: 11, lineHeight: 17 },
+  deletionButton: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", marginTop: spacing.xs, paddingHorizontal: spacing.xs },
+  deletionButtonText: { color: colors.danger, fontSize: 12, lineHeight: 18, fontWeight: "700" },
 
   errorNotice: { flexDirection: "row", alignItems: "center", gap: 8, padding: spacing.md, backgroundColor: colors.dangerSoft, borderRadius: radius.md },
   errorText: { flex: 1, color: "#9A3B3B", fontSize: 11, lineHeight: 16 },

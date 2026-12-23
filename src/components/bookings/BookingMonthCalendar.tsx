@@ -63,6 +63,7 @@ export function BookingMonthCalendar({
   const bleed = Math.max(0, (MINIMUM_CARD_WIDTH - availableWidth) / 2)
   const cardWidth = Math.max(MINIMUM_CARD_WIDTH, availableWidth)
   const calendarGutter = Math.min(spacing.md, Math.max(0, (cardWidth - MINIMUM_CARD_WIDTH) / 2))
+  const calendarDays = calendarMonthDays(month)
   const stackedHeader = fontScale > 1.35
   const previousMonth = addCalendarMonths(month, -1)
   const nextMonth = addCalendarMonths(month, 1)
@@ -112,49 +113,53 @@ export function BookingMonthCalendar({
             {WEEKDAYS.map((day, index) => <Text key={index} maxFontSizeMultiplier={1.6} style={styles.weekday}>{day}</Text>)}
           </View>
           <View style={styles.days}>
-            {calendarMonthDays(month).map(date => {
-              const key = calendarDateKey(date)
-              const dayStatuses = [...new Set(statuses.get(key) ?? [])].slice(0, 3)
-              const count = statuses.get(key)?.length ?? 0
-              const selected = selectedDate === key
-              const isToday = today === key
-              const outsideMonth = date.getMonth() !== month.getMonth()
-              const disabled = date.getFullYear() < 1 || date.getFullYear() > 9999
-              const bookingDescription = unavailable
-                ? "bookings unavailable"
-                : count > 0
-                  ? `${count} ${count === 1 ? "booking" : "bookings"}`
-                  : loading ? "bookings loading" : "no bookings"
+            {Array.from({ length: 6 }, (_, weekIndex) => (
+              <View key={weekIndex} style={styles.week}>
+                {calendarDays.slice(weekIndex * 7, (weekIndex + 1) * 7).map(date => {
+                  const key = calendarDateKey(date)
+                  const dayStatuses = [...new Set(statuses.get(key) ?? [])].slice(0, 3)
+                  const count = statuses.get(key)?.length ?? 0
+                  const selected = selectedDate === key
+                  const isToday = today === key
+                  const outsideMonth = date.getMonth() !== month.getMonth()
+                  const disabled = date.getFullYear() < 1 || date.getFullYear() > 9999
+                  const bookingDescription = unavailable
+                    ? "bookings unavailable"
+                    : count > 0
+                      ? `${count} ${count === 1 ? "booking" : "bookings"}`
+                      : loading ? "bookings loading" : "no bookings"
 
-              return (
-                <StyledPressable
-                  key={key}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${dayjs(date).format("dddd D MMMM YYYY")}${isToday ? ", today" : ""}, ${bookingDescription}`}
-                  accessibilityHint="Shows bookings for this date"
-                  accessibilityState={{ selected, disabled }}
-                  disabled={disabled}
-                  onPress={() => onSelectDate(key)}
-                  style={({ pressed }) => [styles.dayTarget, pressed && styles.pressed, disabled && styles.disabled]}
-                >
-                  <View style={[
-                    styles.dayPill,
-                    isToday ? styles.todayPill : selected && styles.selectedPill,
-                  ]}>
-                    <Text maxFontSizeMultiplier={2} style={[
-                      styles.dayNumber,
-                      outsideMonth && styles.outsideDay,
-                      isToday ? styles.todayNumber : selected && styles.selectedNumber,
-                    ]}>{date.getDate()}</Text>
-                  </View>
-                  <View style={styles.dotsRow}>
-                    {dayStatuses.map(status => (
-                      <View key={status} style={[styles.dot, { backgroundColor: STATUS_DOT_COLOR[status] }]} />
-                    ))}
-                  </View>
-                </StyledPressable>
-              )
-            })}
+                  return (
+                    <StyledPressable
+                      key={key}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${dayjs(date).format("dddd D MMMM YYYY")}${isToday ? ", today" : ""}, ${bookingDescription}`}
+                      accessibilityHint="Shows bookings for this date"
+                      accessibilityState={{ selected, disabled }}
+                      disabled={disabled}
+                      onPress={() => onSelectDate(key)}
+                      style={({ pressed }) => [styles.dayTarget, pressed && styles.pressed, disabled && styles.disabled]}
+                    >
+                      <View style={[
+                        styles.dayPill,
+                        isToday ? styles.todayPill : selected && styles.selectedPill,
+                      ]}>
+                        <Text maxFontSizeMultiplier={2} style={[
+                          styles.dayNumber,
+                          outsideMonth && styles.outsideDay,
+                          isToday ? styles.todayNumber : selected && styles.selectedNumber,
+                        ]}>{date.getDate()}</Text>
+                      </View>
+                      <View style={styles.dotsRow}>
+                        {dayStatuses.map(status => (
+                          <View key={status} style={[styles.dot, { backgroundColor: STATUS_DOT_COLOR[status] }]} />
+                        ))}
+                      </View>
+                    </StyledPressable>
+                  )
+                })}
+              </View>
+            ))}
           </View>
         </View>
 
@@ -199,9 +204,10 @@ const styles = StyleSheet.create({
   stackedControls: { alignSelf: "flex-end" },
   navigationButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.sm, backgroundColor: colors.canvas },
   weekdays: { flexDirection: "row", paddingVertical: spacing.sm },
-  weekday: { width: `${100 / 7}%`, color: colors.muted, textAlign: "center", fontSize: 11, lineHeight: 16, fontWeight: "700" },
-  days: { flexDirection: "row", flexWrap: "wrap" },
-  dayTarget: { width: `${100 / 7}%`, minHeight: 48, alignItems: "center", justifyContent: "flex-start", paddingVertical: 2, gap: 3 },
+  weekday: { flex: 1, color: colors.muted, textAlign: "center", fontSize: 11, lineHeight: 16, fontWeight: "700" },
+  days: { flexDirection: "column" },
+  week: { flexDirection: "row" },
+  dayTarget: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "flex-start", paddingVertical: 2, gap: 3 },
   dayPill: { width: "92%", maxWidth: 44, minHeight: 32, alignItems: "center", justifyContent: "center", borderRadius: radius.pill },
   todayPill: { backgroundColor: colors.primary },
   selectedPill: { backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.primary },
